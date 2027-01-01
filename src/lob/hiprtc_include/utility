@@ -1,0 +1,2 @@
+// Intentionally empty. MIOpen's LSTM kernel includes <utility>, which AMD's Windows runtime compiler does not
+// ship; the few std helpers the kernel needs are already built into that compiler. See lob/__init__.py.

@@ -1,0 +1,24 @@
+# Why does the spectral LSTM beat the LSTM? Clean split, future labels, otherwise the recipe of phase2.yaml.
+#   lstm          standard LSTM
+#   lstm_ln       + LayerNorm on the gates (in the sLSTM code, not in its paper)
+#   lstm_wide     standard LSTM with about as many parameters as the sLSTM
+#   lstm_mlpgate  LayerNorm + ordinary two-layer gates, same shape as the sLSTM but not spectral
+#   slstm         the spectral LSTM
+name: phase3
+base:
+  protocol: clean
+  labels: future
+  batch: 64
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 200
+  patience: 10
+  lr_patience: 5
+  lr_factor: 0.5
+  penalty: 0.00001  # l1 on the sLSTM's hidden eigenvalues
+grid:
+  k: [10, 50, 100]
+  seed: [0, 1, 2]
+groups:
+  - {workers: 4, models: [lstm, lstm_wide]}
+  - {workers: 8, models: [lstm_ln, lstm_mlpgate, slstm]}

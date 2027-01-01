@@ -1,0 +1,23 @@
+# Phase 4, step 4: one model for all five horizons. Baseline: phase4b/slstm_flow, one model per horizon.
+# It stops on the validation loss pooled over the five horizons.
+name: phase4c
+base:
+  protocol: clean
+  labels: future
+  k: [10, 20, 30, 50, 100]
+  batch: 64
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 50
+  evals: 4
+  patience: 16  # checks, so 4 epochs
+  lr_patience: 8
+  lr_factor: 0.5
+  penalty: 0.00001
+  test: false
+grid:
+  seed: [0, 1, 2]
+arms:
+  slstm_multi: {model: slstm, model_args: {inputs: mid+flow, classes: 15}}
+groups:
+  - {workers: 3, models: [slstm_multi]}

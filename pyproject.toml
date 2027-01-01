@@ -1,0 +1,43 @@
+[project]
+name = "lob"
+version = "0.1.0"
+description = "Twelve Seconds Ahead: what an order book gives away about the next price move. DeepLOB and the spectral LSTM, reproduced and improved"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = "==3.12.*"
+dependencies = [
+    "torch[device-gfx1030]==2.15.0",
+    "numpy",
+    "scikit-learn",
+    "pyyaml",
+    "pandas",
+    "pyarrow",
+    "matplotlib",
+    "orjson>=3.13.0",
+    "websockets>=17.4",
+]
+
+[dependency-groups]
+dev = ["pytest", "pytest-xdist"]
+
+# AMD's index carries the Windows ROCm builds of PyTorch for the RX 6900 XT (gfx1030).
+[[tool.uv.index]]
+name = "amd-rocm"
+url = "https://stable.repo.amd.com/rocm/whl-next/"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lob"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.uv]
+environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+required-environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+# The Windows torch wheel does not need triton, but uv reads the Linux wheel's requirements, and AMD ships
+# triton for Linux only.
+override-dependencies = ["triton ; sys_platform == 'linux'"]

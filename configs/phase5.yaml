@@ -1,0 +1,31 @@
+# Phase 5: do the Phase 4 finalists hold on a second market? Bybit BTCUSDT perpetual, see src/lob/data/bybit.py.
+# One model predicts all horizons (2.5, 12.5 and 25 s), which Phase 4 found no worse and which costs a third.
+# About 1.2M training windows, five times FI-2010, hence the larger batch and the patience of one epoch.
+# The test days are scored once, at the end.
+name: phase5
+base:
+  dataset: bybit
+  k: [10, 50, 100]
+  batch: 256
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 6
+  evals: 8
+  patience: 8  # checks, so 1 epoch
+  lr_patience: 4
+  lr_factor: 0.5
+  penalty: 0.00001
+  test: false
+grid:
+  seed: [0, 1, 2, 3, 4]
+arms:
+  slstm_flow: {model: slstm, model_args: {inputs: mid+flow, classes: 9}}  # Phase 4's final model
+  hybrid_flow: {model: hybrid, model_args: {inputs: mid+flow, classes: 9}}  # best on FI-2010's test set, not chosen
+  deeplob_mid: {model: deeplob_norm, model_args: {inputs: mid, classes: 9}}
+  deeplob_flow: {model: deeplob_norm, model_args: {inputs: mid+flow, classes: 9}}  # control for hybrid_flow
+  binctabl: {model: binctabl, model_args: {classes: 9}}
+  binctabl_flow: {model: binctabl, model_args: {inputs: mid+flow, classes: 9}}
+groups:
+  - {workers: 10, models: [slstm_flow, hybrid_flow]}
+  - {workers: 5, models: [deeplob_mid, deeplob_flow]}
+  - {workers: 5, models: [binctabl, binctabl_flow]}

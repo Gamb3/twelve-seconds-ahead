@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bitcoin, live</title>
+<link rel="icon" href="data:,">
+<style>
+:root { color-scheme: light; --bg:#fff; --ink:#191919; --ink2:#666; --line:#e6e6e6; --faint:#efefef; --up:#257de0; --down:#ec4647; --flat:#8a8a8a; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg:#191919; --ink:#efefef; --ink2:#9c9c9c; --line:#303030; --faint:#262626; --up:#338ced; --down:#eb6263; --flat:#8a8a8a; }
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 400 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; }
+main { min-height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(280px, 1fr) auto auto; padding: 28px 40px 20px; max-width: 1760px; margin: 0 auto; }
+header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; padding-bottom: 20px; }
+h1 { font-size: 14px; font-weight: 400; color: var(--ink2); }
+#price { font-size: 48px; line-height: 1.1; font-weight: 300; letter-spacing: -.02em; }
+.right { display: flex; align-items: center; gap: 28px; }
+#status { color: var(--ink2); display: flex; align-items: center; gap: 8px; }
+#status i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink2); }
+#status.live i { background: var(--ink); border-color: var(--ink); }
+fieldset { border: 0; padding: 0; display: flex; }
+fieldset label { cursor: pointer; position: relative; }
+fieldset input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+fieldset span { display: block; padding: 7px 14px; color: var(--ink2); border-bottom: 1px solid var(--line); transition: color .15s, border-color .15s; }
+fieldset input:checked + span { color: var(--ink); border-color: var(--ink); }
+fieldset label:hover span { color: var(--ink); }
+fieldset input:focus-visible + span { outline: 1px solid var(--ink); outline-offset: 2px; }
+.top { display: grid; grid-template-columns: minmax(0, 1fr) 316px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); min-height: 0; }
+.chart { position: relative; overflow: hidden; min-height: 0; }
+#trades { border-left: 1px solid var(--line); padding: 20px 0 0 28px; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+#trades .gauge { margin: 12px 0 2px; }
+#trades .gauge .r { display: flex; justify-content: space-between; }
+#trades .track { margin-top: 6px; }
+#trades .track::after { left: 86.67%; }
+#sum { padding: 10px 0 12px; min-height: 60px; }
+#list { list-style: none; padding: 0; overflow-y: auto; flex: 1; min-height: 0; contain: size; border-top: 1px solid var(--line); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+#list li { display: grid; grid-template-columns: 10px 1fr auto; gap: 0 10px; padding: 8px 8px 8px 0; border-bottom: 1px solid var(--faint); }
+#list li i { width: 1.5px; background: var(--up); grid-row: span 2; height: 100%; justify-self: start; }
+#list li.down i { background: var(--down); }
+#list li small { font-size: 12px; color: var(--ink2); }
+#list li > :nth-child(3), #list li > :nth-child(5) { text-align: right; }
+#sum span { white-space: nowrap; }
+canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+#tip { position: absolute; pointer-events: none; background: var(--bg); border: 1px solid var(--line); padding: 6px 10px; font-size: 13px; white-space: nowrap; opacity: 0; }
+#tip b { font-weight: 500; display: block; }
+#tip span { color: var(--ink2); }
+#wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; background: var(--bg); padding: 14px 20px; color: var(--ink2); }
+#wait div { height: 1px; width: 220px; background: var(--line); margin-top: 12px; }
+#wait div i { display: block; height: 1px; width: 0; background: var(--ink); transition: width .25s linear; }
+#wait[hidden] { display: none; }
+.panels { display: grid; grid-template-columns: 1.15fr 1fr 1fr 1fr; }
+.panels section { padding: 22px 28px 18px; border-left: 1px solid var(--line); min-width: 0; display: flex; flex-direction: column; }
+.panels section:first-child { border-left: 0; padding-left: 0; }
+.panels section:last-child { padding-right: 0; }
+h2 { font-size: 14px; font-weight: 500; }
+.note { color: var(--ink2); font-size: 13px; }
+.plot { position: relative; height: 196px; margin-top: 14px; }
+#verdict { font-size: 28px; line-height: 1.2; font-weight: 300; letter-spacing: -.01em; }
+#sure { margin-top: 6px; min-height: 58px; }
+#mind { min-height: 39px; }
+.bars { display: grid; gap: 11px; margin-top: 14px; }
+.bars .r { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; }
+.track { grid-column: 1 / -1; height: 3px; margin-top: 5px; position: relative; background: var(--faint); }
+.track i { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 0 2px 2px 0; transition: width .25s ease-out; }
+.track::after { content: ""; position: absolute; left: 33.33%; top: -3px; height: 9px; width: 1px; background: var(--ink2); }
+#score { margin-top: 14px; }
+.push { display: grid; gap: 17px; margin-top: 18px; }
+.push .track::after { left: 50%; background: var(--ink2); }
+.push .track { background: none; border-bottom: 0; margin-top: 7px; }
+.push .track::before { content: ""; position: absolute; inset: 1px 0 auto; height: 1px; background: var(--faint); }
+.push .track i { transition: left .4s ease-out, width .4s ease-out; border-radius: 2px; }
+.ends { display: flex; justify-content: space-between; margin-top: auto; padding-top: 10px; }
+footer { color: var(--ink2); font-size: 13px; padding-top: 14px; border-top: 1px solid var(--line); }
+@media (max-width: 1180px) { .top { grid-template-columns: minmax(0, 1fr); } #trades { border-left: 0; border-top: 1px solid var(--line); padding: 20px 0 0; } #list { contain: none; max-height: 260px; } .panels { grid-template-columns: 1fr 1fr; } .panels section:nth-child(odd) { border-left: 0; padding-left: 0; } .panels section:nth-child(even) { padding-right: 0; } .panels section:nth-child(n+3) { border-top: 1px solid var(--line); } .chart { min-height: 340px; } }
+@media (max-width: 680px) { main { padding: 20px 18px; } .panels { grid-template-columns: 1fr; } .panels section { border-left: 0; border-top: 1px solid var(--line); padding: 20px 0; } .panels section:first-child { border-top: 0; } #price { font-size: 38px; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Bitcoin perpetual on Bybit, in dollars</h1><div id="price">&nbsp;</div></div>
+    <div class="right">
+      <fieldset aria-label="How far ahead to predict"></fieldset>
+      <div id="status" role="status"><i></i><span>Connecting</span></div>
+    </div>
+  </header>
+  <div class="top">
+  <div class="chart" id="main">
+    <canvas id="c-price" role="img" aria-label="Price over the last 90 seconds, and where the model thinks it may go in the next 25"></canvas>
+    <div id="tip"></div>
+    <div id="wait"><span>Connecting to Bybit</span><div><i></i></div></div>
+  </div>
+  <section id="trades" aria-label="Simulated trades">
+    <h2>Trades</h2>
+    <p class="note">Opens when up is far likelier than down, or the reverse, and closes 12.5 seconds later. Simulated, no real money.</p>
+    <div class="gauge"><div class="r"><span id="gap">Waiting</span><span class="note" id="need"></span></div><div class="track"><i></i></div></div>
+    <p class="note" id="sum"></p>
+    <ul id="list" tabindex="0" aria-label="Latest trades first"></ul>
+  </section>
+  </div>
+  <div class="panels">
+    <section>
+      <div id="verdict">&nbsp;</div>
+      <p class="note" id="sure"></p>
+      <div class="bars" id="bars"></div>
+      <p class="note" id="score"></p>
+    </section>
+    <section>
+      <h2>Making up its mind</h2>
+      <p class="note" id="mind">Its view after each of the last 100 order-book readings.</p>
+      <div class="plot"><canvas id="c-lean" role="img" aria-label="How the view of each of the five models developed over the last 25 seconds"></canvas></div>
+    </section>
+    <section>
+      <h2>Memory</h2>
+      <p class="note">The 64 memory cells of one model. Coloured cells weigh most in its view.</p>
+      <div class="plot"><canvas id="c-memory" role="img" aria-label="Activity of the 64 memory cells over the last 25 seconds"></canvas></div>
+    </section>
+    <section>
+      <h2>What is pushing it</h2>
+      <p class="note">Estimated pull of each input on its view.</p>
+      <div class="push" id="push"></div>
+      <div class="ends note"><span>Towards down</span><span>Towards up</span></div>
+    </section>
+  </div>
+  <footer>A research model, not trading advice.</footer>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), calm = matchMedia("(prefers-reduced-motion: reduce)");
+const PAST = 90, AHEAD = 30, NAMES = ["up", "flat", "down"];
+let css = {}, rows = [], seconds = [2.5, 12.5, 25], limits = [0, 0, 0], h = 1, last = null, got = 0, online = false;
+let shown = { fan: null, lean: null, memory: null, lo: null, hi: null }, hover = null, saidAt = -1e9, saidFor = null;
+
+const readColours = () => { const s = getComputedStyle(document.documentElement); for (const n of ["bg", "ink", "ink2", "line", "faint", "up", "down", "flat"]) css[n] = s.getPropertyValue("--" + n).trim(); };
+readColours(); matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColours);
+const money = (v, d = 2) => v.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+const clock = t => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+const text = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+const ease = (now, want, f) => now && now.length === want.length ? now.map((v, i) => Array.isArray(v) ? ease(v, want[i], f) : v + (want[i] - v) * f) : want;
+
+// controls
+const field = document.querySelector("fieldset");
+function horizons() {
+  field.replaceChildren(...seconds.map((s, i) => {
+    const l = document.createElement("label"), r = Object.assign(document.createElement("input"), { type: "radio", name: "h", checked: i === h }), t = document.createElement("span");
+    t.textContent = s + " s"; l.append(r, t);
+    r.addEventListener("change", () => { h = i; shown.lean = null; if (ws && ws.readyState === 1) ws.send(JSON.stringify({ horizon: i })); panels(); });
+    return l;
+  }));
+}
+const bars = NAMES.map(n => { const r = document.createElement("div"); r.className = "r"; r.innerHTML = `<span></span><span></span><div class="track"><i style="background:var(--${n})"></i></div>`; $("bars").append(r); return r; });
+const pushes = {};
+
+// live data
+let ws;
+function open() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onmessage = e => {
+    const m = JSON.parse(e.data);
+    if (m.type === "hello") { rows = m.rows.map(r => ({ ts: r[0], mid: r[1], lean: r[2] })); seconds = m.seconds; limits = m.thresholds; h = m.horizon; horizons(); status(m.connected); }
+    else if (m.type === "offline") status(false);
+    else {
+      last = m; got = performance.now(); status(true);
+      rows.push({ ts: m.ts, mid: m.mid, lean: m.prob ? m.prob.map(p => p[0] - p[2]) : null });
+      if (rows.length > 480) rows.shift();
+      panels(); traded();
+    }
+  };
+  ws.onclose = () => { status(false, "Program not running"); setTimeout(open, 1500); };
+}
+function status(ok, why = "Reconnecting to Bybit") {
+  online = ok; $("status").className = ok ? "live" : ""; text($("status").lastChild, ok ? "Live" : why);
+  if (!ok && !rows.length) text($("wait").firstChild, why === "Program not running" ? why : "Connecting to Bybit");
+}
+// Cut-offs checked on the validation and test days: with up and down within 5 points, both came true about equally often;
+// from 55% at 2.5 s, calls were right 56-58% of the time and the wrong way 20-25%. Longer horizons hardly ever reach 55%.
+function verdict(p, i) {
+  const top = p.indexOf(Math.max(...p)), way = top === 0 ? "up" : "down";
+  if (top === 1) return ["Little change expected", css.flat];
+  if (Math.abs(p[0] - p[2]) < .05) return ["Could go either way", css.flat];
+  return [(seconds[i] === 2.5 && p[top] >= .55 ? "Strong lean " : "Leaning ") + way, css[way]];
+}
+function panels() {
+  if (!last) return;
+  text($("price"), money(last.mid)); document.title = money(last.mid, 0) + " Bitcoin, live";
+  $("wait").hidden = !!last.prob;
+  if (!last.prob) {
+    text($("wait").firstChild, `Reading the order book, ${last.ready} of 100`); $("wait").querySelector("i").style.width = last.ready + "%";
+    text($("verdict"), "Gathering data"); text($("sure"), "The model needs 25 seconds of order book before it can form a view."); return;
+  }
+  pushed();
+  // the words and numbers change together, once a second, so that they can be read
+  if (performance.now() - saidAt < 1000 && saidFor === h) return;
+  saidAt = performance.now(); saidFor = h;
+  const p = last.prob[h], top = p.indexOf(Math.max(...p)), s = seconds[h], $$ = limits[h] * last.mid, lim = money($$, $$ < 10 ? 1 : 0);
+  const said = verdict(p, h)[0]; text($("verdict"), said);
+  text($("sure"), said === "Could go either way" ? `Up ${Math.round(100 * p[0])}%, down ${Math.round(100 * p[2])}%, for the next ${s} seconds. When they were this close in testing, each came true about equally often.` : `${Math.round(100 * p[top])}% sure, for the next ${s} seconds. When it was this sure in testing, it was right ${Math.round(100 * last.sure[h])}% of the time.` + (top === 1 && Math.abs(p[0] - p[2]) >= .03 ? ` If it does move, ${p[0] > p[2] ? "up" : "down"} looks likelier.` : ""));
+  [`Up more than $${lim}`, `Within $${lim}`, `Down more than $${lim}`].forEach((t, i) => { const r = bars[i]; text(r.children[0], t); text(r.children[1], Math.round(100 * p[i]) + "%"); r.querySelector("i").style.width = 100 * p[i] + "%"; });
+  const c = last.score[h];
+  text($("score"), c.n < 40 ? "The marks on the bars show pure guessing, 33%."
+    : c.sided < 40 ? `Since you started it: right ${Math.round(100 * c.right / c.n)}% of the time, almost always by expecting little change, which is easy in a quiet market.`
+    : `Since you started it: picked a side ${Math.round(100 * c.sided / c.n)}% of the time, and was right in ${Math.round(100 * c.sided_right / c.sided)}% of those. Guessing gets about 33%, marked on the bars.`);
+  let side = 0, turns = 0; const L = last.lean[h], mean = L[0].map((_, i) => L.reduce((t, l) => t + l[i], 0) / L.length);
+    for (const v of mean) if (Math.abs(v) > 30) { if (side && Math.sign(v) !== side) turns++; side = Math.sign(v); }
+    const end = mean[99], same = L.filter(l => Math.sign(l[99]) === Math.sign(end)).length;
+    text($("mind"), `Changed sides ${turns === 0 ? "0 times" : turns === 1 ? "once" : turns + " times"} over the last 100 readings. ${same === L.length ? "All" : same + " of"} ${L.length} models now lean ${end > 0 ? "up" : "down"}.`);
+}
+const signed = v => (v < 0 ? "\u2212\u2060$" : "+\u2060$") + money(Math.abs(v), Math.abs(v) < 100 ? 1 : 0);
+let listed = "";
+function traded() {
+  const t = last.trades, p = last.prob && last.prob[1], lean = p ? p[0] - p[2] : 0, bar = document.querySelector("#trades .track i");
+  text($("gap"), p ? `${lean < 0 ? "Down" : "Up"} leads by ${Math.floor(100 * Math.abs(lean))} points` : "Waiting");
+  text($("need"), `opens at ${Math.round(100 * t.gap)}`);
+  bar.style.width = Math.min(100, 100 * Math.abs(lean) / .3) + "%"; bar.style.background = `var(--${lean < 0 ? "down" : "up"})`;
+  text($("sum"), t.n ? `${t.n} trade${t.n > 1 ? "s" : ""}, ${t.won} gained. Average price change in its favour, for one bitcoin: ${signed(t.mean)}.`
+    : "No trades yet. On recorded days it opened about 3 an hour, often in bursts, with hours of nothing in between.");
+  const key = t.n + (t.open ? "o" + t.open.ts : "");
+  if (key !== listed) {
+    listed = key;
+    $("list").replaceChildren(...(t.open ? [t.open] : []).concat(t.closed.slice().reverse()).map(r => {
+      const li = document.createElement("li"), add = (tag, s) => li.append(Object.assign(document.createElement(tag), { textContent: s }));
+      li.className = r.side > 0 ? "up" : "down"; add("i", ""); add("span", r.side > 0 ? "Bet on up" : "Bet on down");
+      const day = new Date(r.ts).toDateString() === new Date().toDateString() ? "" : new Date(r.ts).toLocaleDateString([], { day: "numeric", month: "short" }) + ", ";
+      if (r.exit === undefined) { add("span", ""); add("small", `${day}${clock(r.ts)}, lead ${Math.floor(100 * Math.abs(r.lean))}`); add("small", "open at " + money(r.entry, 1)); li.id = "open"; }
+      else { add("span", signed(r.bp * r.entry / 1e4)); add("small", `${day}${clock(r.ts)}, lead ${Math.floor(100 * Math.abs(r.lean))}`); add("small", `${money(r.entry, 1)} to ${money(r.exit, 1)}`); }
+      return li;
+    }));
+  }
+  if (t.open && $("open")) text($("open").children[2], `${t.open.left.toFixed(1)} s left`);
+}
+function pushed() {
+  if (last.push && last.push.horizon === h) {
+    const v = last.push.value, max = Math.max(.5, ...Object.values(v).map(Math.abs));
+    for (const n in v) {
+      if (!pushes[n]) { pushes[n] = document.createElement("div"); pushes[n].innerHTML = `<span></span><div class="track"><i></i></div>`; pushes[n].firstChild.textContent = n; $("push").append(pushes[n]); }
+      const w = 50 * Math.abs(v[n]) / max, i = pushes[n].querySelector("i");
+      i.style.cssText = `left:${v[n] < 0 ? 50 - w : 50}%;width:${w}%;background:var(--${v[n] < 0 ? "down" : "up"})`;
+      pushes[n].title = `${n}: pulls ${v[n] < 0 ? "down" : "up"}`;
+    }
+  }
+}
+
+// drawing
+function begin(id) {
+  const c = $(id), d = devicePixelRatio || 1, w = c.clientWidth, hh = c.clientHeight;
+  if (c.width !== Math.round(w * d) || c.height !== Math.round(hh * d)) { c.width = Math.round(w * d); c.height = Math.round(hh * d); }
+  const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, hh); g.lineJoin = g.lineCap = "round"; g.font = `12px ${getComputedStyle(document.body).fontFamily}`;
+  return [g, w, hh];
+}
+const stroke = (g, colour, width, alpha = 1) => { g.strokeStyle = colour; g.lineWidth = width; g.globalAlpha = alpha; g.stroke(); g.globalAlpha = 1; };
+const hair = (g, x1, y1, x2, y2, colour = css.line) => { g.beginPath(); g.moveTo(Math.round(x1) + .5, Math.round(y1) + .5); g.lineTo(Math.round(x2) + .5, Math.round(y2) + .5); g.lineCap = "butt"; stroke(g, colour, 1); g.lineCap = "round"; };
+const tone = v => v > 0 ? css.up : css.down;
+
+function drawPrice(f) {
+  const [g, w, H] = begin("c-price"), strip = 54, foot = 24, top = 18, bottom = H - strip - foot - 14;
+  if (!rows.length || !last) return;
+  const now = last.ts + Math.min(1500, performance.now() - got), left = w < 600 ? 52 : 74, tight = w < 600, nowX = left + (w - left) * PAST / (PAST + AHEAD), sx = (w - left) / (PAST + AHEAD), X = t => nowX + (t - now) / 1000 * sx;
+  const seen = rows.filter(r => r.ts > now - PAST * 1000 - 1000), mid = last.mid;
+  if (last.fan) { const want = last.fan.map(q => q.map(v => mid * (1 + v / 1e4))); shown.fan = ease(shown.fan, want, f); } else shown.fan = null;
+  let lo = Math.min(...seen.map(r => r.mid)), hi = Math.max(...seen.map(r => r.mid));
+  if (shown.fan) { lo = Math.min(lo, ...shown.fan.map(q => q[0])); hi = Math.max(hi, ...shown.fan.map(q => q[8])); }
+  const pad = Math.max((hi - lo) * .1, mid * 1e-4); lo -= pad; hi += pad;
+  shown.lo = shown.lo === null ? lo : shown.lo + (lo - shown.lo) * f * .6; shown.hi = shown.hi === null ? hi : shown.hi + (hi - shown.hi) * f * .6;
+  const Y = v => bottom - (v - shown.lo) / (shown.hi - shown.lo) * (bottom - top);
+  // grid
+  const raw = (shown.hi - shown.lo) / 4, ten = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 5, 10].map(m => m * ten).find(s => s >= raw) || 10 * ten;
+  g.fillStyle = css.ink2; g.textBaseline = "middle"; g.textAlign = "left";
+  for (let v = Math.ceil(shown.lo / step) * step; v < shown.hi; v += step) { hair(g, left, Y(v), w, Y(v), css.faint); g.fillText(money(v, step < 1 ? 1 : 0), 0, Y(v)); }
+  g.textBaseline = "alphabetic"; g.textAlign = "center";
+  for (const s of tight ? [-60, -30] : [-75, -50, -25]) g.fillText(`${-s} s ago`, nowX + s * sx, H - 6);
+  seconds.forEach((s, i) => { hair(g, nowX + s * sx, top, nowX + s * sx, H - foot, i === h ? css.flat : css.faint); if (s > 5 && (!tight || s > 20)) g.fillText(`in ${s} s`, Math.min(nowX + s * sx, w - 20), H - 6); });
+  hair(g, nowX, 0, nowX, H - foot, css.line); g.fillText("now", nowX, H - 6);
+  // lean strip: one fine line per reading
+  const base = H - foot - strip / 2; hair(g, left, base, nowX, base, css.line);
+  g.textAlign = "left"; g.fillText("View", 0, base + 4);
+  for (const r of seen) if (r.lean) { const x = X(r.ts), v = r.lean[h]; if (x < left || x > nowX) continue; g.beginPath(); g.moveTo(x, base); g.lineTo(x, base - Math.max(-1, Math.min(1, v * 1.6)) * strip / 2); stroke(g, tone(v), 1, .8); }
+  // price
+  g.save(); g.beginPath(); g.rect(left, 0, w - left, H); g.clip();
+  g.beginPath(); let prev = null;
+  for (const r of seen) { const x = X(r.ts), y = Y(r.mid); if (prev === null || r.ts - prev > 1500) g.moveTo(x, y); else g.lineTo(x, y); prev = r.ts; }
+  g.lineTo(nowX, Y(mid)); stroke(g, css.ink, 1.25);
+  // trades: a line from where it opened to where it closed
+  if (last.trades) for (const r of last.trades.closed.concat(last.trades.open || [])) {
+    const x1 = X(r.ts), x2 = r.end ? X(r.end) : nowX; if (x2 < left) continue;
+    const y1 = Y(r.entry), y2 = Y(r.exit === undefined ? mid : r.exit), colour = tone(r.side);
+    g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); stroke(g, colour, 1.5);
+    for (const [x, y] of r.end ? [[x1, y1], [x2, y2]] : [[x1, y1]]) { g.beginPath(); g.arc(x, y, 4, 0, 7); g.fillStyle = css.bg; g.fill(); stroke(g, colour, 1.5); }
+  }
+  // fan: nine equally likely steps, moving with the square root of time between the three horizons
+  if (shown.fan) {
+    const colour = verdict(last.prob[h], h)[1], y0 = Y(mid), T = seconds;
+    const at = (q, t) => { const k = T.map((s, i) => (shown.fan[i][q] - mid) / Math.sqrt(s)); let z; if (t <= T[0]) z = k[0]; else { const i = t <= T[1] ? 0 : 1; let u = (t - T[i]) / (T[i + 1] - T[i]); u = u * u * (3 - 2 * u); z = k[i] + (k[i + 1] - k[i]) * u; } return Y(mid + z * Math.sqrt(t)); };
+    for (let q = 0; q < 9; q++) { g.beginPath(); g.moveTo(nowX, y0); for (let t = .25; t <= 25; t += .5) g.lineTo(nowX + t * sx, at(q, t)); g.lineTo(nowX + 25 * sx, at(q, 25)); stroke(g, colour, q === 4 ? 1.5 : 1, q === 4 ? 1 : .6 - Math.abs(q - 4) * .1); }
+  }
+  g.beginPath(); g.arc(nowX, Y(mid), 6, 0, 7); g.fillStyle = css.bg; g.fill(); g.beginPath(); g.arc(nowX, Y(mid), 4, 0, 7); g.fillStyle = css.ink; g.fill();
+  g.restore();
+  // hover
+  const tip = $("tip");
+  if (hover && hover.x > left && hover.x < w) {
+    const t = now + (hover.x - nowX) / sx * 1000; let html, y;
+    if (hover.x <= nowX) { const r = seen.reduce((a, b) => Math.abs(b.ts - t) < Math.abs(a.ts - t) ? b : a); y = Y(r.mid); html = [money(r.mid), clock(r.ts) + (r.lean ? `, view ${r.lean[h] >= 0 ? "up" : "down"} ${Math.abs(100 * r.lean[h]).toFixed(0)}` : "")]; }
+    else if (shown.fan) { const i = seconds.reduce((a, s, j) => Math.abs(nowX + s * sx - hover.x) < Math.abs(nowX + seconds[a] * sx - hover.x) ? j : a, 0), q = shown.fan[i]; y = Y(q[4]); html = [`${money(q[0], 1)} to ${money(q[8], 1)}`, `8 in 10 chance, in ${seconds[i]} s`]; }
+    if (html) { hair(g, hover.x, top, hover.x, H - foot, css.flat); tip.replaceChildren(Object.assign(document.createElement("b"), { textContent: html[0] }), Object.assign(document.createElement("span"), { textContent: html[1] })); const tw = tip.offsetWidth; tip.style.opacity = 1; tip.style.left = Math.min(w - tw, hover.x + 12) + "px"; tip.style.top = Math.max(4, Math.min(bottom - 50, y - 56)) + "px"; return; }
+  }
+  tip.style.opacity = 0;
+}
+function drawLean(f) {
+  const [g, w, H] = begin("c-lean"); if (!last || !last.lean) return;
+  shown.lean = ease(shown.lean, last.lean[h], f);
+  const foot = 20, top = 4, m = (H - foot + top) / 2, max = Math.max(300, ...shown.lean.flat().map(Math.abs)) * 1.08, X = i => i / 99 * (w - 58), Y = v => m - v / max * (m - top);
+  hair(g, 0, m, w - 58, m); g.fillStyle = css.ink2; g.textBaseline = "middle"; g.fillText("Up", w - 42, top + 8); g.fillText("Down", w - 42, H - foot - 8); g.fillText("Unsure", w - 42, m);
+  g.textBaseline = "alphabetic"; g.fillText("25 s ago", 0, H - 2); g.textAlign = "right"; g.fillText("now", w - 58, H - 2); g.textAlign = "left";
+  for (const line of shown.lean) { g.beginPath(); line.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); stroke(g, css.ink2, .75, .55); }
+  const mean = shown.lean[0].map((_, i) => shown.lean.reduce((a, l) => a + l[i], 0) / shown.lean.length);
+  for (const [colour, y, hh] of [[css.up, 0, m], [css.down, m, H - m]]) { g.save(); g.beginPath(); g.rect(0, y, w, hh); g.clip(); g.beginPath(); mean.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); stroke(g, colour, 1.75); g.restore(); }
+  g.beginPath(); g.arc(X(99), Y(mean[99]), 4, 0, 7); g.fillStyle = tone(mean[99]); g.fill();
+}
+function drawMemory(f) {
+  const [g, w, H] = begin("c-memory"); if (!last || !last.memory) return;
+  shown.memory = ease(shown.memory, last.memory, f);
+  const foot = 20, n = shown.memory.length, gap = (H - foot - 24) / (n - 1), share = last.share[h], big = share.map((v, i) => [Math.abs(v), i]).sort((a, b) => b[0] - a[0]).slice(0, 6).map(a => a[1]);
+  const line = i => { g.beginPath(); shown.memory[i].forEach((v, t) => { const x = t / 99 * w, y = 12 + i * gap - v / 100 * 13; t ? g.lineTo(x, y) : g.moveTo(x, y); }); };
+  for (let i = 0; i < n; i++) if (!big.includes(i)) { line(i); stroke(g, css.ink2, .6, .5); }
+  for (const i of big) { line(i); stroke(g, tone(share[i]), 1.25); }
+  g.fillStyle = css.ink2; g.fillText("25 s ago", 0, H - 2); g.textAlign = "right"; g.fillText("now", w, H - 2); g.textAlign = "left";
+}
+let before = performance.now();
+function frame(t) {
+  const f = calm.matches ? 1 : 1 - Math.exp(-(t - before) / 120); before = t;
+  drawPrice(f); drawLean(f); drawMemory(f); requestAnimationFrame(frame);
+}
+$("main").addEventListener("pointermove", e => { const r = $("main").getBoundingClientRect(); hover = { x: e.clientX - r.left }; });
+$("main").addEventListener("pointerleave", () => hover = null);
+horizons(); open(); requestAnimationFrame(frame);
+</script>
+</body>
+</html>

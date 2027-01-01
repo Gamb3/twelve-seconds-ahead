@@ -1,0 +1,24 @@
+# Phase 4, released labels: the main models on the labels the literature uses, for comparison only. No choice depends
+# on it, because those labels mostly describe a move the input already shows.
+name: phase4r
+base:
+  protocol: clean
+  labels: released
+  batch: 64
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 50
+  evals: 4
+  patience: 16  # checks, so 4 epochs
+  lr_patience: 8
+  lr_factor: 0.5
+  penalty: 0.00001
+  test: false
+grid:
+  k: [100, 50, 10]
+  seed: [0, 1, 2]
+arms:
+  slstm_flow: {model: slstm, model_args: {inputs: mid+flow}}
+groups:
+  - {workers: 9, models: [slstm_flow]}
+  - {workers: 6, models: [binctabl, deeplob]}

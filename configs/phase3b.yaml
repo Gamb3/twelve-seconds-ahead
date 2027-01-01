@@ -1,0 +1,21 @@
+# Phase 3 again with gentler training: on future labels the runs of phase3.yaml peaked within 1 to 4 epochs.
+# Lower learning rates (the better one per model and horizon is chosen on validation) and 4 validation checks per epoch.
+name: phase3b
+base:
+  protocol: clean
+  labels: future
+  batch: 64
+  clip: 1.0
+  max_epochs: 50
+  evals: 4
+  patience: 16  # checks, so 4 epochs
+  lr_patience: 8
+  lr_factor: 0.5
+  penalty: 0.00001
+grid:
+  lr: [0.0003, 0.0001]
+  k: [10, 50, 100]
+  seed: [0, 1, 2]
+groups:
+  - {workers: 4, models: [lstm]}
+  - {workers: 8, models: [lstm_mlpgate, slstm]}

@@ -1,0 +1,31 @@
+# Can Solana be predicted minutes ahead? Bybit SOLUSDT perpetual, rows every second, 76 days.
+# One model predicts 25 s, 1, 5 and 15 minutes. "_long" arms see 100 rows 5 s apart (8 minutes) instead of 100 seconds.
+# Book distances are in ticks: SOL fell from 104 to 60, so a tick in bp acts as a clock. "deeplob_bp" keeps the old inputs.
+# The last 12 days are the test set, scored once at the end.
+name: phase5c
+base:
+  dataset: bybit
+  symbol: SOLUSDT
+  k: [25, 60, 300, 900]
+  batch: 256
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 3
+  evals: 8
+  patience: 8  # checks, so 1 epoch
+  lr_patience: 4
+  lr_factor: 0.5
+  penalty: 0.00001
+  test: false
+  model_args: {inputs: ticks0.01+flow, classes: 12}
+grid:
+  seed: [0, 1, 2, 3, 4]
+arms:
+  slstm: {model: slstm}
+  slstm_long: {model: slstm, every: 5}
+  deeplob: {model: deeplob_norm}
+  deeplob_long: {model: deeplob_norm, every: 5}
+  deeplob_bp: {model: deeplob_norm, model_args: {inputs: mid+flow, classes: 12}}
+groups:
+  - {workers: 10, models: [slstm, slstm_long]}
+  - {workers: 5, models: [deeplob, deeplob_long, deeplob_bp]}

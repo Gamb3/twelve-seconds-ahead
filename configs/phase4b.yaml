@@ -1,0 +1,31 @@
+# Phase 4, steps 2 and 3, on the winner of step 1 (prices relative to the mid-price). Baseline: phase4a/slstm_mid.
+#   slstm_flow   step 2: + order flow and spread
+#   hybrid_mid   step 3: DeepLOB's convolutions feeding the spectral LSTM; compare with phase4a/slstm_mid
+#   hybrid_flow  the same with order flow; compare with slstm_flow
+#   deeplob_mid, lstm_mid   controls: do the better inputs help the ordinary networks as much?
+name: phase4b
+base:
+  protocol: clean
+  labels: future
+  batch: 64
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 50
+  evals: 4
+  patience: 16  # checks, so 4 epochs
+  lr_patience: 8
+  lr_factor: 0.5
+  penalty: 0.00001
+  test: false
+grid:
+  k: [100, 50, 10]
+  seed: [0, 1, 2]
+arms:
+  slstm_flow: {model: slstm, model_args: {inputs: mid+flow}}
+  hybrid_mid: {model: hybrid, model_args: {inputs: mid}}
+  hybrid_flow: {model: hybrid, model_args: {inputs: mid+flow}}
+  deeplob_mid: {model: deeplob_norm, model_args: {inputs: mid}}
+  lstm_mid: {model: lstm, model_args: {inputs: mid}}
+groups:
+  - {workers: 27, models: [slstm_flow, hybrid_mid, hybrid_flow]}
+  - {workers: 5, models: [lstm_mid, deeplob_mid]}

@@ -1,0 +1,23 @@
+# Phase 4 control, not a candidate: with the new inputs, does the spectral gate still add anything to an ordinary
+# two-layer gate? Compare with phase4b/slstm_flow.
+name: phase4d
+base:
+  protocol: clean
+  labels: future
+  batch: 64
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 50
+  evals: 4
+  patience: 16  # checks, so 4 epochs
+  lr_patience: 8
+  lr_factor: 0.5
+  penalty: 0.00001
+  test: false
+grid:
+  k: [100, 50, 10]
+  seed: [0, 1, 2]
+arms:
+  mlpgate_flow: {model: lstm_mlpgate, model_args: {inputs: mid+flow}}
+groups:
+  - {workers: 9, models: [mlpgate_flow]}

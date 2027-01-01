@@ -1,0 +1,30 @@
+# Phase 4, step 1: input normalisation for the spectral LSTM, plus two references on the same recipe.
+#   raw, mid, window, scaled, bin: see src/lob/models/inputs.py. `slstm_raw` is the baseline.
+# Test predictions are not made here: the test set is scored once, at the end of the phase.
+name: phase4a
+base:
+  protocol: clean
+  labels: future
+  batch: 64
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 50
+  evals: 4
+  patience: 16  # checks, so 4 epochs
+  lr_patience: 8
+  lr_factor: 0.5
+  penalty: 0.00001
+  test: false
+grid:
+  k: [100, 50, 10]
+  seed: [0, 1, 2]
+arms:
+  slstm_raw: {model: slstm}
+  slstm_mid: {model: slstm, model_args: {inputs: mid}}
+  slstm_window: {model: slstm, model_args: {inputs: window}}
+  slstm_scaled: {model: slstm, model_args: {inputs: scaled}}
+  slstm_bin: {model: slstm, model_args: {inputs: bin}}
+groups:
+  - {workers: 3, models: [binctabl]}
+  - {workers: 36, models: [slstm_raw, slstm_mid, slstm_window, slstm_scaled, slstm_bin]}
+  - {workers: 3, models: [deeplob]}

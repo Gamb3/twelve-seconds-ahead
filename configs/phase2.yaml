@@ -1,0 +1,20 @@
+# Reproduction of both papers: published split, released labels, training recipe of arXiv:2612.01811 (Table III).
+name: phase2
+base:
+  protocol: paper
+  labels: released
+  batch: 64
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 200
+  patience: 10
+  lr_patience: 5
+  lr_factor: 0.5
+  penalty: 0.00001  # l1 on the sLSTM's hidden eigenvalues
+grid:
+  k: [10, 50, 100]
+  seed: [0, 1, 2]
+# Groups run one after the other, with this many runs in parallel.
+groups:
+  - {workers: 4, models: [mlp, lstm, lstm2, deeplob, deeplob_paper]}
+  - {workers: 8, models: [slstm, slstm2]}

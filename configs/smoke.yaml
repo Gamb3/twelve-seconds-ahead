@@ -1,0 +1,6 @@
+# Quick check that every model trains, saves and evaluates.
+name: smoke
+base: {protocol: paper, labels: released, batch: 64, lr: 0.001, clip: 1.0, max_epochs: 2, patience: 10, lr_patience: 5, lr_factor: 0.5, penalty: 0.00001}
+grid: {k: [100], seed: [0]}
+groups:
+  - {workers: 7, models: [mlp, lstm, lstm2, deeplob, deeplob_paper, slstm, slstm2]}

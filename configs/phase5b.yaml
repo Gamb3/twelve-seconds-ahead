@@ -1,0 +1,25 @@
+# Did the crash of 3-5 December, in the training days, hurt the models? DeepLOB with mid-price inputs, the best on
+# validation, retrained without those days, and as a control without three ordinary days (fewer data, crash kept).
+# Same labels, validation days, seeds and settings as phase5's deeplob_mid. Judged on validation; not scored on the test days.
+name: phase5b
+base:
+  dataset: bybit
+  k: [10, 50, 100]
+  batch: 256
+  lr: 0.001
+  clip: 1.0
+  max_epochs: 6
+  evals: 8
+  patience: 8
+  lr_patience: 4
+  lr_factor: 0.5
+  penalty: 0.00001
+  test: false
+  model_args: {inputs: mid, classes: 9}
+grid:
+  seed: [0, 1, 2, 3, 4]
+arms:
+  no_crash: {model: deeplob_norm, skip_days: ["2026-12-03", "2026-12-04", "2026-12-05"]}
+  no_calm: {model: deeplob_norm, skip_days: ["2026-11-30", "2026-12-01", "2026-12-02"]}
+groups:
+  - {workers: 10, models: [no_crash, no_calm]}
